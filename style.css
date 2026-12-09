@@ -1,0 +1,55 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem);
+  max-width: 84rem;
+  color: #000;
+  background: #fff;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  padding-bottom: .75rem;
+  border-bottom: 1px solid;
+  margin-bottom: 1.5rem;
+}
+h1 { font-size: 1.75rem; margin: 0; }
+h2 { font-size: 1.2rem; margin: 0 0 1rem; }
+h3 { font-size: 1rem; margin: 0 0 .5rem; }
+p { margin: 0 0 .75rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.25rem, 4vw, 3rem); }
+.map { border-left: 1px solid; padding-left: clamp(1rem, 3vw, 2rem); min-width: 0; }
+.section-name { font-size: .875rem; }
+.hint { font-size: .875rem; }
+textarea, input, select, button { color: inherit; font: inherit; }
+textarea { width: 100%; display: block; padding: .4rem; resize: vertical; }
+input[type="number"] { width: 6ch; }
+label { display: grid; gap: .25rem; margin-bottom: .65rem; justify-items: start; }
+.buttons, .fields { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .75rem; }
+.buttons { margin: .75rem 0; }
+fieldset { min-width: 0; margin: .5rem 0; }
+fieldset label, .fields label { margin: 0; }
+.checkbox { display: flex; align-items: center; }
+#entry-form { border: 1px solid; padding: .75rem; margin: 1rem 0; }
+#age-tools, #follow-up-label, #revisit-tools, #finish-return { margin: 1rem 0; }
+#spiral { display: block; width: 100%; aspect-ratio: 1; }
+.map ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+.map li { margin-bottom: .45rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.map li button { font-size: .875rem; margin: .25rem .35rem 0 0; }
+@media (max-width: 42rem) {
+  main { grid-template-columns: 1fr; }
+  .map { border-left: 0; border-top: 1px solid; padding: 1rem 0 0; }
+}
+#map-update, #entry-evidence { white-space: pre-line; overflow-wrap: anywhere; }
+#map-update {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
