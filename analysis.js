@@ -15,11 +15,11 @@
   const intense = /\b(?:(?:I (?:was|felt)|I [^.!?;]{1,95}?\band (?:was|felt)) (?:absolutely |utterly |completely |so |ridiculously |incredibly )?(?:terrified|devastated|ecstatic|overjoyed|elated|heartbroken|overwhelmed(?: with joy| by grief)|proud)|I (?:couldn't|could not) stop (?:crying|laughing)|I (?:cried|sobbed) (?:the whole|all the way|all the way through|for hours|all night)[^.!?;]*)\b/i;
   const feeling = /\bI (?:was|felt) (?:really |very |so )?(?:scared|sad|happy|delighted|excited|relieved|angry|ashamed|anxious)\b/i;
   const significanceLevels = [
-    [0.80, /\b(?:changed (?:the course of my life|my life|who I am)|shaped who I am|made me who I am|(?:it|that|this) is the reason I (?:became|chose|devoted my life to)|I still (?:live|make decisions) by (?:that|this|it))\b[^.!?;]*/i],
-    [0.69, /\b(?:I still (?:use|practice|do|follow|teach|apply) [^.!?;]{1,100}\b(?:every (?:day|week|month)|whenever|all the time)\b|I (?:use|practice|do|follow|teach|apply) [^.!?;]{1,100}\b(?:every (?:day|week|month)|whenever)\b|changed (?:what I wanted to do|how I (?:live|think|act|teach|see myself|approach)|what I believe)|I have carried it with me ever since)\b[^.!?;]*/i],
-    [0.53, /\b(?:I still (?:use|practice|believe|live by|teach|apply|rely on|turn to) (?!never\b)[^.!?;]+|(?:it|that|this|the experience) still (?:matters to me|guides me|helps me)|I (?:still )?(?:value|hold on to) (?:that|this) (?:lesson|habit|practice|belief))\b[^.!?;]*/i],
-    [0.41, /\b(?:I still think about (?:it|that|this|the (?:moment|experience))\b(?![^.!?;]*\b(?:rarely|occasionally|sometimes|once in a while|now and then)\b)|(?:it|that|this) still reminds me of|I still (?:go back|return) to (?:it|that|this) when)\b[^.!?;]*/i],
-    [0.30, /\b(?:I (?:still )?(?:occasionally|sometimes) think about [^.!?;]+|I still think about [^.!?;]+\b(?:occasionally|sometimes|once in a while|now and then)|(?:it|that|this) means a little more to me now)\b[^.!?;]*/i],
+    [10, /\b(?:changed (?:the course of my life|my life|who I am)|shaped who I am|made me who I am|(?:it|that|this) is the reason I (?:became|chose|devoted my life to)|I still (?:live|make decisions) by (?:that|this|it))\b[^.!?;]*/i],
+    [8, /\b(?:I still (?:use|practice|do|follow|teach|apply) [^.!?;]{1,100}\b(?:every (?:day|week|month)|whenever|all the time)\b|I (?:use|practice|do|follow|teach|apply) [^.!?;]{1,100}\b(?:every (?:day|week|month)|whenever)\b|changed (?:what I wanted to do|how I (?:live|think|act|teach|see myself|approach)|what I believe)|I have carried it with me ever since)\b[^.!?;]*/i],
+    [6, /\b(?:I still (?:use|practice|believe|live by|teach|apply|rely on|turn to) (?!never\b)[^.!?;]+|(?:it|that|this|the experience) still (?:matters to me|guides me|helps me)|I (?:still )?(?:value|hold on to) (?:that|this) (?:lesson|habit|practice|belief))\b[^.!?;]*/i],
+    [4, /\b(?:I still think about (?:it|that|this|the (?:moment|experience))\b(?![^.!?;]*\b(?:rarely|occasionally|sometimes|once in a while|now and then)\b)|(?:it|that|this) still reminds me of|I still (?:go back|return) to (?:it|that|this) when)\b[^.!?;]*/i],
+    [2, /\b(?:I (?:still )?(?:occasionally|sometimes) think about [^.!?;]+|I still think about [^.!?;]+\b(?:occasionally|sometimes|once in a while|now and then)|(?:it|that|this) means a little more to me now)\b[^.!?;]*/i],
   ];
   const memory = /\b(?:remember|recall|can still (?:see|picture|hear)|still use|died|passed away|moved away|moved out|moved to|lost|broke|got married|graduated|first time|carried|fixed|cried|sobbed|met|won|started|quit|left|taught|gave birth|felt|terrified)\b/i;
   const recurring = /\b(?:lived|worked|stayed|studied|attended|trained|practiced|volunteered|for (?:years|months)|every day|ever since|still work|still live)\b/i;
@@ -50,11 +50,8 @@
     return { start, end, stated: Boolean(range || age || month), range: Boolean(range) };
   }
 
-  function emotion(text) {
+  function readSignificance(text) {
     const clean = text.replace(/[’‘]/g, "'");
-    const strong = clean.match(intense);
-    const clear = clean.match(feeling);
-    let thickness = { value: 0.20, quote: null };
     const clauses = clean.split(/[.!?;\n]+|\b(?:but|although|whereas)\b/i);
     for (const [value, pattern] of significanceLevels) {
       const quote = clauses.flatMap((clause) => {
@@ -64,15 +61,21 @@
         return candidate ? [candidate] : [];
       })[0];
       if (quote) {
-        thickness = { value, quote };
-        break;
+        return { value, quote };
       }
     }
-    return {
-      displacement: { value: strong ? 0.9 : clear ? 0.5 : 0, quote: (strong ?? clear)?.[0] ?? null },
-      thickness,
-    };
+    return { value: 0, quote: null };
   }
+
+  function significanceOf(entry) {
+    if (entry?.significance) return entry.significance;
+    const legacy = entry?.thickness;
+    return legacy?.quote
+      ? { value: Math.min(10, Math.max(0, (legacy.value - 0.2) / 0.6 * 10)), quote: legacy.quote }
+      : { value: 0, quote: null };
+  }
+
+  const strokeWidth = (rating) => 0.1 + 0.9 * Math.min(10, Math.max(0, rating)) / 10;
 
   function labelFor(text) {
     const trimmed = text
@@ -100,8 +103,8 @@
       const passage = parts.join(" ");
       const first = parts[0];
       const dates = explicitTiming(passage);
-      const readings = emotion(passage);
-      const hasCue = readings.displacement.quote || readings.thickness.quote;
+      const significance = readSignificance(passage);
+      const hasCue = significance.quote || intense.test(passage) || feeling.test(passage);
       const existing = followUp && relatedEntry && (hasCue || /\b(?:it|that|he|she|then|afterward)\b/i.test(first))
         ? relatedEntry : null;
       if (future.test(first.replace(/[’‘]/g, "'")) && !dates.stated) return [];
@@ -123,7 +126,7 @@
         start,
         end: dates.end,
         ongoing,
-        ...readings,
+        significance,
       }];
     });
   }
@@ -158,11 +161,10 @@
       const timing = !known || entry.timing === "unknown" ? "unknown" : entry.timing === "known" ? "known" : "approximate";
       return [{
         label: entry.label.trim().slice(0, 100), existingId, quote, type, timing, start, end, ongoing,
-        displacement: value(entry.displacement, 0, 1),
-        thickness: value(entry.thickness, 0.20, 0.80),
+        significance: value(significanceOf(entry), 0, 10),
       }];
     });
   }
 
-  globalThis.lifeAnalysis = { inferLocally, validateProposals, emotion };
+  globalThis.lifeAnalysis = { inferLocally, validateProposals, readSignificance, significanceOf, strokeWidth };
 })();

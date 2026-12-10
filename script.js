@@ -369,16 +369,14 @@ function entryView(entry) {
   const passage = entry.manual?.excerpt ?? entry.excerpt;
   const legacyFollowUp = entry.followUp?.split("/") ?? [];
   const legacyText = state.followUps[legacyFollowUp[0]]?.[legacyFollowUp[1]];
-  const base = !entry.readings || passage !== entry.excerpt
-    ? lifeAnalysis.emotion([passage, legacyText].filter(Boolean).join(" "))
-    : entry.readings;
-  const readings = { ...base };
+  let significance = !entry.readings || passage !== entry.excerpt
+    ? lifeAnalysis.readSignificance([passage, legacyText].filter(Boolean).join(" "))
+    : lifeAnalysis.significanceOf(entry.readings);
   for (const update of updates) {
-    for (const dimension of ["displacement", "thickness"]) {
-      if (update[dimension].value > readings[dimension].value) readings[dimension] = update[dimension];
-    }
+    const reading = lifeAnalysis.significanceOf(update);
+    if (reading.value > significance.value) significance = reading;
   }
-  return { ...corrected, ...entry.manual, readings };
+  return { ...corrected, ...entry.manual, significance };
 }
 
 function relatedEntries(source, job) {
@@ -409,7 +407,7 @@ function applyProposals(source, job, proposals) {
     if (entry.updates) delete entry.updates[source];
   }
   for (const proposal of proposals) {
-    const { existingId, label, quote, type, timing, start, end, ongoing, displacement, thickness } = proposal;
+    const { existingId, label, quote, type, timing, start, end, ongoing, significance } = proposal;
     if (existingId) {
       const target = state.entries.find((entry) => entry.id === existingId);
       if (target) {
@@ -417,8 +415,7 @@ function applyProposals(source, job, proposals) {
         const earlier = target.updates[source];
         target.updates[source] = earlier ? {
           ...(timing === "unknown" ? earlier : proposal),
-          displacement: displacement.value > earlier.displacement.value ? displacement : earlier.displacement,
-          thickness: thickness.value > earlier.thickness.value ? thickness : earlier.thickness,
+          significance: significance.value > earlier.significance.value ? significance : earlier.significance,
         } : proposal;
         changes.push({ action: "Updated", entry: target });
       }
@@ -429,7 +426,7 @@ function applyProposals(source, job, proposals) {
     if (changes.some(({ entry }) => entry.source === source && (entry.excerpt === quote || entry.label === label))) continue;
     const payload = {
       source, ageRange: job.ageRange, label, excerpt: quote, type, timing, start, end, ongoing,
-      readings: { displacement, thickness },
+      readings: { significance },
     };
     const entry = match ? Object.assign(match, payload) : { id: globalThis.crypto.randomUUID(), ...payload };
     if (!match) state.entries.push(entry);
@@ -532,8 +529,8 @@ const turn = 2 * Math.PI;
 const modulo = (value, base = 1) => ((value % base) + base) % base;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
-function monthAngle(month, day = 1, year) {
-  return ((month % 12) + (day - 1) / daysInMonth(month, year)) / 12;
+function calendarPhase(month, day = 1) {
+  return (month + (day - 1) / daysInMonth(month)) / 12;
 }
 
 function calendar() {
@@ -544,34 +541,27 @@ function calendar() {
   const birthMonth = profile.month ?? 12;
   const birthDay = profile.month ? profile.day ?? 1 : 1;
   const birthYear = year - profile.currentAge - Number(month < birthMonth || (month === birthMonth && day < birthDay));
-  const birthAngle = monthAngle(birthMonth, birthDay, birthDay === 29 && birthMonth === 2 ? undefined : birthYear);
-  const todayAngle = monthAngle(month, day, year);
-  const fraction = month === birthMonth && day === birthDay ? 0 : modulo(todayAngle - birthAngle);
-  return { birthAngle, birthMonth, birthDay, birthYear, present: profile.currentAge + fraction };
+  const birthPhase = calendarPhase(birthMonth, birthDay);
+  const present = now.getFullYear() - birthYear + (calendarPhase(now.getMonth() + 1, now.getDate()) - birthPhase);
+  return { birthAngle: modulo(birthPhase), birthYear, birthMonth, birthDay, present: Math.max(0, present) };
 }
 
 function dateAt(date, clock) {
   if (!date.month) return date.age;
-  const day = date.day ?? 1;
-  const nextCalendarYear = date.month < clock.birthMonth ||
-    (date.month === clock.birthMonth && day < clock.birthDay);
-  const year = clock.birthYear + date.age + Number(nextCalendarYear);
-  // Birthday angles stay fixed even when February has a different number of days.
-  if (date.month === clock.birthMonth && day === clock.birthDay) return date.age;
-  return date.age + modulo(monthAngle(date.month, day, year) - clock.birthAngle);
+  return date.age + modulo(modulo(calendarPhase(date.month, date.day ?? 1)) - clock.birthAngle);
 }
 
 function spanFor(entry, clock) {
   if (!clock || isUndated(entry)) return null;
   const start = dateAt(entry.start, clock);
   if (entry.type === "moment") {
-    const midpoint = entry.start.month ? start : start + 0.5;
+    const midpoint = entry.start.month ? start : (start + Math.min(start + 1, clock.present)) / 2;
     return { start: midpoint, end: midpoint, point: true };
   }
   const last = entry.end;
   const end = entry.ongoing ? clock.present : dateAt(last, clock) + Number(Boolean(last.month && !last.day)) / 12;
   const lastVisible = Math.min(end, clock.present);
-  return { start, end: lastVisible, point: lastVisible === start };
+  return { start, end: lastVisible, point: lastVisible === start, ongoing: entry.ongoing };
 }
 
 const dateFromForm = (prefix) => ({
@@ -621,7 +611,7 @@ function closeEditor(refresh = true) {
 }
 
 function dateError(date, clock) {
-  if (date.age !== null && !validInteger(date.age, 0, state.profile?.currentAge ?? 150)) {
+  if (date.age !== null && !validInteger(date.age, 0, clock ? Math.floor(clock.present) : 150)) {
     return "Use a whole age from birth through the current age.";
   }
   if (date.day !== null) {
@@ -667,13 +657,10 @@ function updatePreview() {
   $("ongoing-label").hidden = unknown || !period;
   $("end-fields").hidden = unknown || !period || entry.ongoing;
   const stored = state.entries.find(({ id }) => id === entry.id);
-  const { readings } = entryView({ ...stored, manual: entry });
-  const cues = [];
-  if (readings.displacement.quote) cues.push(`Feeling at the time · “${readings.displacement.quote}”`);
-  const width = `Line width · ${readings.thickness.value.toFixed(2)} units`;
-  cues.push(readings.thickness.quote ? `${width} · “${readings.thickness.quote}”` : `${width} · baseline`);
-  $("entry-evidence").textContent = cues.join("\n");
-  $("entry-evidence").hidden = cues.length === 0;
+  const { significance } = entryView({ ...stored, manual: entry });
+  const width = `Line width · ${lifeAnalysis.strokeWidth(significance.value).toFixed(2)} units`;
+  $("entry-evidence").textContent = significance.quote ? `${width} · “${significance.quote}”` : `${width} · baseline`;
+  $("entry-evidence").hidden = false;
   $("entry-error").textContent = entryError(entry, calendar());
   $("save-entry").disabled = Boolean($("entry-error").textContent);
   renderSpiral();
@@ -712,88 +699,92 @@ function smooth(value) {
 }
 
 const momentRadius = 1 / 24;
-const widthRadius = (width) => momentRadius * (1 + 1.6 * clamp((width - 0.2) / 0.6, 0, 1));
+const initialRadius = 1;
+const pitch = 2;
 
-function strengthAt(span, t, radius = momentRadius) {
-  if (span.point) return smooth(1 - Math.abs(t - span.start) / radius);
-  if (t < span.start || t > span.end) return 0;
-  const easing = Math.min(1 / 12, (span.end - span.start) / 3);
-  if (easing <= 0) return 0;
-  const inStrength = smooth((t - span.start) / easing);
-  const outStrength = smooth((span.end - t) / easing);
-  return Math.min(inStrength, outStrength);
+function edgeEase(span) {
+  return span.point ? momentRadius : Math.min(1 / 12, (span.end - span.start) / 3);
 }
 
-function readingsAt(entries, t) {
-  let displacement = 0;
-  let thickness = 0.2;
-  for (const entry of entries) {
-    const strength = strengthAt(entry.span, t);
-    displacement = Math.max(displacement, strength * entry.readings.displacement);
-    const width = entry.readings.thickness;
-    const widthStrength = entry.span.point && width > 0.2
-      ? strengthAt(entry.span, t, widthRadius(width))
-      : strength;
-    thickness = Math.max(thickness, 0.2 + widthStrength * (width - 0.2));
+function strengthAt(span, time) {
+  const easing = edgeEase(span);
+  if (span.point) return smooth(1 - Math.abs(time - span.start) / easing);
+  if (time < span.start || time > span.end || easing <= 0) return 0;
+  const inStrength = smooth((time - span.start) / easing);
+  return span.ongoing ? inStrength : Math.min(inStrength, smooth((span.end - time) / easing));
+}
+
+function widthAt(entries, time) {
+  let rating = 0;
+  for (const { span, significance } of entries) {
+    rating = Math.max(rating, strengthAt(span, time) * significance);
   }
-  return { displacement: Math.min(1, displacement), thickness: clamp(thickness, 0.2, 0.8) };
+  return lifeAnalysis.strokeWidth(rating);
 }
 
-function position(t, startAngle, offset = 0) {
-  const angle = turn * (t + startAngle);
-  const radius = 2 * t + offset;
-  return [radius * Math.sin(angle), -radius * Math.cos(angle)];
+function boundaries(time, birthAngle, width) {
+  const angle = turn * (time + birthAngle);
+  const radius = initialRadius + pitch * time;
+  const sine = Math.sin(angle);
+  const cosine = Math.cos(angle);
+  const x = radius * sine;
+  const y = -radius * cosine;
+  const dx = pitch * sine + turn * radius * cosine;
+  const dy = -pitch * cosine + turn * radius * sine;
+  const scale = width / (2 * Math.hypot(dx, dy));
+  return [[x - dy * scale, y + dx * scale], [x + dy * scale, y - dx * scale]];
 }
 
-function pair(x, y) {
-  return `${x.toFixed(3)} ${y.toFixed(3)}`;
+function pair([x, y]) {
+  return `${x.toFixed(6)} ${y.toFixed(6)}`;
 }
 
 function samplesFor(end, entries) {
-  const count = Math.max(1, Math.ceil(end * 120));
+  const count = Math.ceil(end * 120);
   const times = new Set(Array.from({ length: count + 1 }, (_, index) => end * index / count));
-  // Include the peak and easing boundaries even when the map covers many years.
-  for (const { span, readings } of entries) {
-    const easing = span.point ? momentRadius : Math.min(1 / 12, (span.end - span.start) / 3);
-    const timesNearEntry = [span.start - easing, span.start, span.start + easing / 2,
-      span.start + easing, span.end - easing, span.end - easing / 2, span.end, span.end + easing];
-    if (span.point && readings.thickness > 0.2) {
-      const radius = widthRadius(readings.thickness);
-      timesNearEntry.push(span.start - radius, span.start - radius / 2, span.start + radius / 2, span.start + radius);
-    }
-    for (const time of timesNearEntry) {
+  for (const { span } of entries) {
+    const easing = edgeEase(span);
+    const edges = span.point ? [span.start - easing, span.start, span.start + easing]
+      : [span.start, span.start + easing, span.end - easing, span.end];
+    for (const time of edges) {
       if (time > 0 && time < end) times.add(time);
     }
   }
-  return [...times].sort((a, b) => a - b);
+  return [...times].sort((first, second) => first - second);
+}
+
+function curveControls(from, firstThird, secondThird, to) {
+  const first = firstThird.map((coordinate, axis) => 27 * coordinate - 8 * from[axis] - to[axis]);
+  const second = secondThird.map((coordinate, axis) => 27 * coordinate - from[axis] - 8 * to[axis]);
+  return [
+    first.map((coordinate, axis) => (2 * coordinate - second[axis]) / 18),
+    second.map((coordinate, axis) => (2 * coordinate - first[axis]) / 18),
+  ];
 }
 
 function ribbon(clock, entries) {
-  const samples = samplesFor(clock.present, entries).map((time) => {
-    const { displacement, thickness } = readingsAt(entries, time);
-    const [x, y] = position(time, clock.birthAngle, displacement);
-    return { x, y, thickness };
-  });
-  if (samples.length === 1) {
-    const { x, y, thickness } = samples[0];
-    const radius = thickness / 2;
-    return `M${pair(x - radius, y)}a${radius} ${radius} 0 1 0 ${thickness} 0a${radius} ${radius} 0 1 0 ${-thickness} 0Z`;
+  if (clock.present <= 0) return "";
+  const times = samplesFor(clock.present, entries);
+  const at = (time) => boundaries(time, clock.birthAngle, widthAt(entries, time));
+  const birth = at(0);
+  let previous = birth;
+  const outer = [];
+  const inner = [];
+  for (let index = 1; index < times.length; index += 1) {
+    const start = times[index - 1];
+    const end = times[index];
+    const third = (end - start) / 3;
+    const first = at(start + third);
+    const second = at(end - third);
+    const next = at(end);
+    const outside = curveControls(previous[0], first[0], second[0], next[0]);
+    const inside = curveControls(next[1], second[1], first[1], previous[1]);
+    outer.push(`C${pair(outside[0])} ${pair(outside[1])} ${pair(next[0])}`);
+    inner.push(`C${pair(inside[0])} ${pair(inside[1])} ${pair(previous[1])}`);
+    previous = next;
   }
-  const left = [];
-  const right = [];
-  for (const [index, { x, y, thickness }] of samples.entries()) {
-    const before = samples[Math.max(0, index - 1)];
-    const after = samples[Math.min(samples.length - 1, index + 1)];
-    const dx = after.x - before.x;
-    const dy = after.y - before.y;
-    const length = Math.hypot(dx, dy) || 1;
-    const half = thickness / 2;
-    left.push(pair(x - dy / length * half, y + dx / length * half));
-    right.push(pair(x + dy / length * half, y - dx / length * half));
-  }
-  return `M${left.join("L")}L${right.reverse().join("L")}Z`;
+  return `M${pair(birth[0])}${outer.join("")}L${pair(previous[1])}${inner.reverse().join("")}Z`;
 }
-
 const svgNamespace = "http://www.w3.org/2000/svg";
 function svgElement(name, attributes, content = "") {
   const element = document.createElementNS(svgNamespace, name);
@@ -886,18 +877,12 @@ function renderSpiral() {
   const drawing = entries.flatMap((entry) => {
     const span = drawable(entry, clock);
     if (!span || span.start > clock.present) return [];
-    return [{
-      span,
-      readings: {
-        displacement: entry.readings.displacement.value,
-        thickness: entry.readings.thickness.value,
-      },
-    }];
+    return [{ span, significance: entry.significance.value }];
   });
-  const extent = Math.max(5, (2 * (clock?.present ?? 0) + 1.8) / 0.74);
+  const extent = Math.max(5, (initialRadius + pitch * (clock?.present ?? 0) + 1.8) / 0.74);
   $("spiral").setAttribute("viewBox", `${-extent} ${-extent} ${2 * extent} ${2 * extent}`);
   drawMonthLabels(extent);
-  const shaped = drawing.filter(({ readings }) => readings.displacement > 0 || readings.thickness > 0.2);
+  const shaped = drawing.filter(({ significance }) => significance > 0);
   $("spiral-line").setAttribute("d", clock ? ribbon(clock, shaped) : "");
   $("map-caption").textContent = !clock
     ? "The spiral starts after you enter your age and birth timing."

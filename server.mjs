@@ -33,8 +33,7 @@ const schema = object({
       start: date,
       end: date,
       ongoing: { type: "boolean" },
-      displacement: evidence,
-      thickness: evidence,
+      significance: evidence,
     }),
   },
 });
@@ -52,14 +51,12 @@ and leave the unspecified fields null. For an ongoing period with a known start,
 Use known for stated timing, approximate for estimates (including "about four"), and unknown for undated memories.
 If a follow-up is clearly about a related entry, set existingId to that entry's ID. Preserve its timing
 unless the participant provides new timing information. Use null for existingId for unrelated memories.
-Score the current answer on two independent dimensions. Outward displacement is 0–1 for feeling at the time:
-strong delight or distress both count. Crying the whole ride is evidence of intensity. Width is 0.20–0.80 for
-lasting significance today, such as "I still use what he taught me every week." Give an exact quote from the
-current answer for each increase. When unclear, use 0 displacement or 0.20 width with a null quote.
-A fleeting reflection can be around 0.30, a recurring reflection around 0.41, a practice or belief still used
-around 0.53, a regular commitment or sustained change around 0.69, and a defining life change around 0.80.
-Use the full width scale when warranted. Intensifiers, vivid details, and vocabulary alone do not raise width.
-A vivid detail can support a label without increasing either score. Use null for unspecified date fields.`;
+Rate transformative significance from 0 to 10 based on the experience's stated lasting impact.
+Both positive and negative experiences can be transformative. Use 0 with a null quote when lasting impact
+is unclear. Use about 2 for a small enduring reflection, 4 for a recurring reflection, 6 for a practice or
+belief still used, 8 for a sustained change, and 10 for a defining life change. Give an exact quote from
+the current answer for any nonzero score. Emotional intensity and vividness alone do not raise the score.
+Use a period when the experience or its influence has an explicitly stated span. Use null for unspecified dates.`;
 
 async function propose(context, signal) {
   if (!apiKey) return lifeAnalysis.inferLocally(context);
