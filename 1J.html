@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>人生はまさにカオス</title>
+  <link rel="stylesheet" href="https://use.typekit.net/axx8dkk.css">
+  <link rel="stylesheet" href="site.css">
+  <script src="analysis.js" defer></script>
+  <script src="spiral-geometry.js" defer></script>
+  <script src="front.js" defer></script>
+</head>
+<body class="front-page">
+  <a class="site-mark" href="1J.html" aria-label="コンテンツ選択に戻る"></a>
+  <main class="front-screen">
+    <nav class="front-menu" aria-label="コンテンツ">
+      <div class="front-item">
+        <h2>愛というカオス</h2>
+        <a href="book.html?lang=ja" data-show-preview="book">今すぐ読む</a>
+      </div>
+      <div class="front-item">
+        <h2>人生はまさにカオス</h2>
+        <a href="interview.html?lang=ja" data-show-preview="map">自らのカオスを地図に描く</a>
+      </div>
+    </nav>
+    <div class="front-stage" id="front-stage">
+      <a class="front-preview" id="book-preview" href="book.html?lang=ja" aria-label="本を開く" hidden>
+        <img src="assets/book-loop/01.webp" alt="" width="1280" height="997" decoding="async">
+      </a>
+      <a class="front-preview" id="map-preview" href="interview.html?lang=ja" aria-label="人生の地図を開く" hidden>
+        <svg viewBox="-1 -1.04 2 2.08" role="img" aria-label="動く人生の地図の見本">
+          <path data-map-band fill="currentColor"></path>
+          <path data-map-center class="front-map-line"></path>
+          <g data-map-months></g>
+        </svg>
+      </a>
+    </div>
+  </main>
+  <nav class="site-language" aria-label="表示言語">
+    <button type="button" lang="ja" aria-label="日本語（現在の言語）" aria-expanded="false" aria-controls="other-language">日本語</button>
+    <a id="other-language" href="1E.html" lang="en" hreflang="en" hidden>ENG</a>
+  </nav>
+</body>
+</html>

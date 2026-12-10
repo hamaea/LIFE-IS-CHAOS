@@ -1,9 +1,7 @@
 "use strict";
 
 const sections = {
-  1: "Begin with the earliest years",
   2: "Move through life one year at a time",
-  3: "Follow up when a story opens up",
   4: "Arrive at the present",
   5: "Look ahead",
 };
@@ -21,13 +19,6 @@ const questions = {
     ["Look back.", "Why does that memory stand out now? Does it tell you anything about who you were then or who you were becoming?"],
     ["Move forward.", "What was carrying over into the next year? When you think of yourself at [next age], what’s the first thing that comes to mind?"],
   ],
-  3: [
-    ["High point.", "What made that moment especially good for you?"],
-    ["Low point or challenge.", "What made that period hard? How did you respond, and what helped you get through it?"],
-    ["Turning point.", "What was different afterward? Did you recognize the change at the time, or did it become clear later?"],
-    ["Loss, health, or regret.", "How did the experience unfold? How did it affect your life in the years that followed?"],
-    ["Wisdom, belief, or awe.", "Was there a choice, realization, or experience that changed what you believed or how you acted?"],
-  ],
   4: [
     ["", "What does life look like at your current age? What feels new, and what has been part of your life for a long time?"],
     ["", "Looking back over the years you’ve just described, where would you put the chapter breaks? What would you call each chapter?"],
@@ -44,13 +35,29 @@ const questions = {
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const $ = (id) => document.getElementById(id);
+const japaneseInterviewMenu = new URLSearchParams(location.search).get("lang") === "ja";
 const storageKey = "life-is-chaos.interview.v1";
 const setupKey = "setup";
 const doneKey = "done";
 const freshState = () => ({
-  profile: null, answers: {}, followUps: {}, groups: {}, entries: [], step: "1.1", followUp: null, revisit: false, lastPasses: {},
+  profile: null, answers: {}, followUps: {}, groups: {}, entries: [], step: "1.1", revisit: false,
   jobs: {}, removed: {},
 });
+
+if (japaneseInterviewMenu) {
+  const title = $("interview-title");
+  title.lang = "ja";
+  title.textContent = "人生はまさにカオス";
+  document.title = title.textContent;
+  const home = $("interview-home");
+  home.lang = "ja";
+  home.href = "1J.html";
+  home.textContent = "ホームに戻る";
+  $("interview-language").hidden = false;
+  const logo = document.querySelector(".site-mark");
+  logo.href = home.href;
+  logo.setAttribute("aria-label", "コンテンツ選択に戻る");
+}
 
 function loadState() {
   try {
@@ -125,10 +132,6 @@ function currentStep() {
   return route().find((step) => step.key === state.step) ?? { key: setupKey };
 }
 
-function followUpChoices() {
-  return questions[3].map(([label], index) => option(`3.${index + 1} ${label}`, index));
-}
-
 function ageOptions(from, to) {
   return Array.from({ length: to - from + 1 }, (_, index) => option(from + index, from + index));
 }
@@ -137,20 +140,17 @@ function renderQuestion(focus = false) {
   const step = currentStep();
   const comingFromSetup = step.key === setupKey;
   const finished = step.key === doneKey;
-  const following = state.followUp !== null;
-  const isAge = step.section === 2;
-  const section = following ? 3 : step.section;
-  const index = following ? state.followUp : step.index;
+  const { section, index } = step;
+  const isAge = section === 2;
   const heading = $("question");
 
   $("interview-error").hidden = true;
   $("setup").hidden = !comingFromSetup;
   $("response").hidden = comingFromSetup || finished;
-  $("back").disabled = step.key === "1.1" && !following;
+  $("back").disabled = step.key === "1.1";
   $("skip").hidden = comingFromSetup || finished;
   $("next").hidden = finished;
-  $("age-tools").hidden = !isAge || following;
-  $("follow-up-label").hidden = following || comingFromSetup || finished || section === 5;
+  $("age-tools").hidden = !isAge;
   $("revisit-tools").hidden = step.key !== "5.3";
   $("finish-return").hidden = !state.revisit || !isAge;
   $("section-intro").hidden = true;
@@ -167,35 +167,26 @@ function renderQuestion(focus = false) {
     }
   } else {
     const ageLabel = isAge ? (step.age === step.end ? `Age ${step.age}` : `Ages ${step.age}–${step.end}`) : "";
-    $("section-name").textContent = `${sections[section]}${ageLabel ? ` · ${ageLabel}` : ""}`;
+    $("section-name").textContent = isAge ? `${sections[section]} · ${ageLabel}` : sections[section] ?? "";
     const [label, wording] = questions[section][index];
-    heading.replaceChildren(`${section}.${index + 1} `);
+    heading.replaceChildren();
     if (label) {
       const strong = document.createElement("strong");
       strong.textContent = label;
       heading.append(strong, " ");
     }
     heading.append(wording.replace("[age]", step.age).replace("[next age]", step.end + 1));
-    $("response").value = following
-      ? state.followUps[step.key]?.[index] ?? ""
-      : state.answers[step.key] ?? "";
-    if (isAge && index === 0 && !following) {
+    $("response").value = state.answers[step.key] ?? "";
+    if (isAge && index === 0) {
       $("section-intro").hidden = false;
       $("section-intro").textContent = "Repeat these questions for each age, starting with the earliest age you can place. A year can take one sentence or a longer story. You can skip a year, group years that blur together, or place a memory between two ages.";
     }
-    if (following) {
-      $("section-intro").hidden = false;
-      $("section-intro").textContent = "Use whichever follow-up fits the memory. If one experience spans several years, ask how it began and revisit it when something changes.";
-    }
   }
 
-  if (isAge && !following) {
+  if (isAge) {
     $("group-end").replaceChildren(...ageOptions(step.age, state.profile.currentAge));
     $("group-end").value = step.end;
     $("skip-year").textContent = step.age === step.end ? "Skip year" : "Skip these years";
-  }
-  if (!$("follow-up-label").hidden) {
-    $("follow-up").replaceChildren(option("Choose a follow-up", ""), ...followUpChoices());
   }
   if (step.key === "5.3") {
     const ages = route().filter((item) => item.section === 2 && item.index === 0);
@@ -238,30 +229,28 @@ function saveProfile() {
   return true;
 }
 
+function withoutQuestionNumber(question) {
+  return question.replace(/^\d+\.\d+\s+/, "");
+}
+
 function saveResponse() {
   if ($("response").hidden) return;
   const step = currentStep();
   const answer = $("response").value;
-  const followUp = state.followUp;
-  if (followUp === null) {
-    state.answers[state.step] = answer;
-  } else {
-    state.followUps[state.step] ??= {};
-    state.followUps[state.step][followUp] = answer;
-  }
+  state.answers[step.key] = answer;
   if (step.section === 5) return;
 
-  const source = followUp === null ? step.key : `${step.key}/${followUp}`;
+  const source = step.key;
   const previous = state.jobs[source];
   if (!answer.trim() && !previous) return;
   const question = $("question").textContent.trim();
   const ageRange = step.age !== undefined ? { start: step.age, end: step.end } :
     step.key === "4.1" ? { start: state.profile.currentAge, end: state.profile.currentAge } : null;
-  if (previous?.answer === answer && previous.question === question &&
+  if (previous?.answer === answer && withoutQuestionNumber(previous.question) === question &&
       previous.ageRange?.start === ageRange?.start && previous.ageRange?.end === ageRange?.end) return;
   state.jobs[source] = {
     answer, question, ageRange, parent: step.key,
-    followUp: followUp !== null || (step.section === 2 && step.index === 3),
+    followUp: step.section === 2 && step.index === 3,
     status: "queued",
   };
   queueMicrotask(processAnalysis);
@@ -270,7 +259,6 @@ function saveResponse() {
 function goTo(key, message = "") {
   closeEditor(false);
   state.step = key;
-  state.followUp = null;
   if (key === "5.3" || key === doneKey) state.revisit = false;
   persist();
   renderQuestion(true);
@@ -282,7 +270,6 @@ function advance({ skip = false, year = false } = {}) {
   const step = currentStep();
   if (step.key === setupKey && !saveProfile()) return;
   if (!skip) saveResponse();
-  if (state.followUp !== null) state.lastPasses[step.key] = state.followUp;
   const steps = route();
   const index = steps.findIndex((item) => item.key === step.key);
   const next = year
@@ -306,10 +293,6 @@ $("skip").addEventListener("click", () => advance({ skip: true }));
 $("skip-year").addEventListener("click", () => advance({ skip: true, year: true }));
 $("back").addEventListener("click", () => {
   const step = currentStep();
-  if (state.followUp !== null) {
-    goTo(step.key);
-    return;
-  }
   const steps = route();
   const index = steps.findIndex((item) => item.key === step.key);
   if (index <= 0) return;
@@ -317,9 +300,7 @@ $("back").addEventListener("click", () => {
     goTo("5.3");
     return;
   }
-  const previous = steps[index - 1].key;
-  goTo(previous);
-  if (Object.hasOwn(state.lastPasses, previous)) showFollowUp(state.lastPasses[previous]);
+  goTo(steps[index - 1].key);
 });
 
 $("group-end").addEventListener("change", () => {
@@ -332,20 +313,6 @@ $("group-end").addEventListener("change", () => {
   if (key !== step.key) saveResponse();
   goTo(key);
   if (key === step.key) $("response").value = draft;
-});
-
-function showFollowUp(index) {
-  state.followUp = index;
-  persist();
-  renderQuestion(true);
-  renderMap();
-}
-
-$("follow-up").addEventListener("change", () => {
-  if ($("follow-up").value === "") return;
-  if ($("response").value.trim()) saveResponse();
-  closeEditor(false);
-  showFollowUp(Number($("follow-up").value));
 });
 
 $("revisit").addEventListener("click", () => {
@@ -368,7 +335,7 @@ function entryView(entry) {
   } : entry;
   const passage = entry.manual?.excerpt ?? entry.excerpt;
   const legacyFollowUp = entry.followUp?.split("/") ?? [];
-  const legacyText = state.followUps[legacyFollowUp[0]]?.[legacyFollowUp[1]];
+  const legacyText = state.followUps?.[legacyFollowUp[0]]?.[legacyFollowUp[1]];
   let significance = !entry.readings || passage !== entry.excerpt
     ? lifeAnalysis.readSignificance([passage, legacyText].filter(Boolean).join(" "))
     : lifeAnalysis.significanceOf(entry.readings);
@@ -502,12 +469,12 @@ function showAnalysisStatus() {
     row.textContent = "Updating the map…";
     rows.push(row);
   }
-  for (const [source, job] of Object.entries(state.jobs)) {
+  for (const job of Object.values(state.jobs)) {
     if (job.status !== "error") continue;
     const row = document.createElement("li");
     const age = job.ageRange?.start;
-    const context = `${job.question.split(" ")[0]}${age === undefined ? "" : ` · age ${age}`}`;
-    row.append(`Answer ${context} saved. Map analysis failed. `, listButton("Retry", `analysis for answer ${context}`, () => {
+    const context = age === undefined ? "" : ` for age ${age}`;
+    row.append(`Answer${context} saved. Map analysis failed. `, listButton("Retry", `map analysis for “${withoutQuestionNumber(job.question)}”`, () => {
       job.status = "queued";
       persist();
       processAnalysis();
@@ -516,6 +483,8 @@ function showAnalysisStatus() {
   }
   issues.replaceChildren(...rows);
   issues.hidden = rows.length === 0;
+  $("map-details").hidden = ["analysis-issues", "dated-entries", "undated-entries", "future-notes"]
+    .every((id) => $(id).hidden);
 }
 
 function daysInMonth(month, year) {
@@ -666,9 +635,13 @@ function updatePreview() {
   renderSpiral();
 }
 
+function focusMapDetails() {
+  ($("map-details").hidden ? $("question") : $("map-details")).focus();
+}
+
 $("cancel-entry").addEventListener("click", () => {
   closeEditor();
-  $("map-title").focus();
+  focusMapDetails();
 });
 $("entry-form").addEventListener("input", (event) => {
   if (event.target.id === "start-month") syncDay("start");
@@ -689,65 +662,9 @@ $("entry-form").addEventListener("submit", (event) => {
   entry.manual = fields;
   persist();
   closeEditor();
-  $("map-title").focus();
+  focusMapDetails();
   status("Map entry saved.");
 });
-
-function smooth(value) {
-  const t = clamp(value, 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-const momentRadius = 1 / 15;
-const initialRadius = 1;
-const pitch = 2;
-
-function strengthAt(span, time) {
-  if (span.point) return smooth(1 - Math.abs(time - span.start) / momentRadius);
-  const duration = span.end - span.start;
-  if (time < span.start || time > span.end || duration <= 0) return 0;
-  const progress = (time - span.start) / duration;
-  // Let the whole span build toward its strongest point rather than holding a thick plateau.
-  return span.ongoing ? smooth(progress) : smooth(2 * Math.min(progress, 1 - progress));
-}
-
-function widthAt(entries, time) {
-  let rating = 0;
-  for (const { span, significance } of entries) {
-    rating = Math.max(rating, strengthAt(span, time) * significance);
-  }
-  return lifeAnalysis.strokeWidth(rating);
-}
-
-function boundaries(time, birthAngle, width) {
-  const angle = turn * (time + birthAngle);
-  const radius = initialRadius + pitch * time;
-  const sine = Math.sin(angle);
-  const cosine = Math.cos(angle);
-  const x = radius * sine;
-  const y = -radius * cosine;
-  const dx = pitch * sine + turn * radius * cosine;
-  const dy = -pitch * cosine + turn * radius * sine;
-  const scale = width / (2 * Math.hypot(dx, dy));
-  return [[x - dy * scale, y + dx * scale], [x + dy * scale, y - dx * scale]];
-}
-
-function midpoint([x1, y1], [x2, y2]) {
-  return [(x1 + x2) / 2, (y1 + y2) / 2];
-}
-
-function samplesFor(end, entries) {
-  const count = Math.ceil(end * 72);
-  const times = new Set(Array.from({ length: count + 1 }, (_, index) => end * index / count));
-  for (const { span } of entries) {
-    const edges = span.point ? [span.start - momentRadius, span.start, span.start + momentRadius]
-      : [span.start, (span.start + span.end) / 2, span.end];
-    for (const time of edges) {
-      if (time > 0 && time < end) times.add(time);
-    }
-  }
-  return [...times].sort((first, second) => first - second);
-}
 
 function formatDate(date) {
   if (date.age === null) return "Unknown age";
@@ -800,7 +717,7 @@ function displayEntries(id, entries, clock) {
         if (editor?.id === entry.id) closeEditor(false);
         persist();
         renderMap();
-        $("map-title").focus();
+        focusMapDetails();
         status("Map entry removed.");
       }),
     );
@@ -817,17 +734,13 @@ let displayedSpiral = null;
 function flatSpiralRadius() {
   if (!displayedSpiral) return 0;
   const { clock, extent } = displayedSpiral;
-  return (initialRadius + pitch * clock.present) / extent;
+  return spiralGeometry.radiusAt(clock.present) / extent;
 }
 
 function spiralSamples() {
   const model = displayedSpiral;
   if (!model) return [];
-  model.samples ??= samplesFor(model.clock.present, model.entries).map((time) => {
-    const edges = boundaries(time, model.clock.birthAngle, widthAt(model.entries, time))
-      .map(([x, y]) => [x / model.extent, y / model.extent]);
-    return { height: time / model.clock.present - 0.5, edges, center: midpoint(...edges) };
-  });
+  model.samples ??= spiralGeometry.sample(model.clock, model.entries, model.extent);
   return model.samples;
 }
 
@@ -843,15 +756,18 @@ function renderSpiral() {
     if (!span || span.start > clock.present) return [];
     return [{ span, significance: entry.significance.value }];
   });
-  const extent = Math.max(5, (initialRadius + pitch * (clock?.present ?? 0) + 1.8) / 0.74);
+  const extent = spiralGeometry.extentFor(clock?.present ?? 0);
   const shaped = drawing.filter(({ significance }) => significance > 0);
   displayedSpiral = clock?.present > 0 ? { clock, entries: shaped, extent } : null;
-  $("map-caption").textContent = !clock
-    ? "The spiral starts after you enter your age and birth timing."
-    : state.profile.month
-      ? `Birth begins in ${monthNames[state.profile.month - 1]}${state.profile.day ? ` on day ${state.profile.day}.` : " at the start of the month (approx.)."} The line ends at the present.`
-      : "Birth starts at 12 o’clock (approx.). The line ends at the present.";
-  $("spiral-description").textContent = `Calendar months arranged clockwise. ${$("map-caption").textContent} ${drawing.length} visible map ${drawing.length === 1 ? "entry" : "entries"}.`;
+  const description = ["Calendar months arranged clockwise."];
+  if (clock) {
+    const birth = state.profile.month
+      ? `in ${monthNames[state.profile.month - 1]}${state.profile.day ? ` on day ${state.profile.day}` : " (approx.)"}`
+      : "at 12 o’clock (approx.)";
+    description.push(`Birth begins ${birth}. The line ends at the present.`);
+    description.push(`${drawing.length} visible map ${drawing.length === 1 ? "entry" : "entries"}.`);
+  }
+  $("spiral-description").textContent = description.join(" ");
   $("spiral").dispatchEvent(new Event("spiral-update"));
   $("preview-status").hidden = !draft;
   if (draft) {
@@ -870,7 +786,6 @@ function renderMap() {
   const entries = state.entries.map(entryView);
   displayEntries("dated-entries", entries.filter((entry) => !isUndated(entry)), clock);
   displayEntries("undated-entries", entries.filter(isUndated), null);
-  showAnalysisStatus();
   const notes = ["5.1", "5.2", "5.3"].map((key) => state.answers[key]?.trim()).filter(Boolean);
   $("future-notes").hidden = notes.length === 0;
   $("future-notes").querySelector("ul").replaceChildren(...notes.map((note) => {
@@ -878,6 +793,7 @@ function renderMap() {
     item.textContent = note;
     return item;
   }));
+  showAnalysisStatus();
   renderSpiral();
 }
 

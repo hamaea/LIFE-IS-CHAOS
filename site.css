@@ -1,0 +1,160 @@
+@font-face {
+  font-family: "Hiragino Mincho Project";
+  src: url("assets/Hiragino Mincho Pro W3/Hiragino Mincho Pro W3.otf") format("opentype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+:root {
+  --english-face: meursault-variable, "Times New Roman", serif;
+  --japanese-face: "Hiragino Mincho Project", "Hiragino Mincho Pro", "Yu Mincho", serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body.front-page {
+  margin: 0;
+  color: #000;
+  background: #fff;
+  font-family: var(--english-face);
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: normal;
+}
+
+html[lang="ja"] .front-page,
+[lang="ja"] {
+  font-family: var(--japanese-face);
+  font-weight: 300;
+}
+
+a { color: inherit; text-decoration: none; }
+a:focus-visible, .site-language button:focus-visible { outline: 1px solid; outline-offset: 5px; }
+:is(.front-menu a, .destination-content nav a):is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: .13em;
+}
+.front-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.front-menu {
+  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.3vw;
+  padding-inline: .95vw;
+  transform: translateY(-2.3vh);
+}
+
+.front-item { display: grid; align-content: center; gap: .08em; }
+.front-item h2, .destination-content h1 {
+  margin: 0;
+  font-size: clamp(.85rem, 2.17vw, 2.55rem);
+  font-weight: inherit;
+  line-height: 1.08;
+}
+.front-item a {
+  justify-self: end;
+  font-size: clamp(.66rem, 1.50vw, 1.8rem);
+  line-height: 1.2;
+  text-align: right;
+}
+html[lang="ja"] .front-item h2 { font-size: clamp(.78rem, 1.89vw, 2.3rem); }
+html[lang="ja"] .front-item a { font-size: clamp(.6rem, 1.21vw, 1.4rem); }
+.language-menu a { font-size: clamp(.78rem, 2.13vw, 2.55rem); }
+.front-stage { position: relative; display: grid; place-items: center; min-width: 0; }
+.front-preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.front-preview img {
+  grid-area: 1 / 1;
+  width: 80%;
+  height: auto;
+  max-height: 72dvh;
+  aspect-ratio: 1280 / 997;
+  object-fit: contain;
+}
+.front-preview svg {
+  grid-area: 1 / 1;
+  width: 88%;
+  max-width: 79dvh;
+  height: auto;
+  overflow: visible;
+}
+.front-map-line {
+  fill: none;
+  stroke: #080808;
+  stroke-width: .65px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.site-mark {
+  position: fixed;
+  z-index: 1;
+  top: clamp(.8rem, 1.42vw, 1.65rem);
+  right: clamp(.8rem, 1.15vw, 1.4rem);
+  display: block;
+  width: clamp(2rem, 4vw, 3.5rem);
+  aspect-ratio: 1;
+  background: url("assets/LOGO.png") center / contain no-repeat;
+}
+.site-language {
+  position: fixed;
+  z-index: 1;
+  right: clamp(.8rem, 1.15vw, 1.4rem);
+  bottom: clamp(.8rem, 1.15vw, 1.4rem);
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: .65em;
+  font-size: clamp(.7rem, 1.43vw, 1.65rem);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.site-language button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.site-language [lang="en"] { font-family: var(--english-face); font-weight: 400; }
+.site-language [lang="ja"] { font-family: var(--japanese-face); font-weight: 300; }
+.site-language:has(> :hover) > :not(:hover),
+.site-language:not(:has(> :hover)):has(> :focus-visible) > :not(:focus-visible) {
+  opacity: .5;
+}
+
+.destination-content {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  padding: 1.1vw;
+}
+.destination-content nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+
+@media (max-width: 40rem) {
+  .front-screen { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .front-menu { padding: 0 1rem; gap: .9rem; margin-top: min(28vh, 11rem); transform: none; }
+  .front-stage { min-height: 18rem; }
+  .front-preview svg { width: min(77%, 52dvh); }
+  .front-preview img { width: min(72%, 52dvh); }
+  .destination-content { padding-inline: 1rem; }
+}

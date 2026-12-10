@@ -1,61 +1,183 @@
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body {
-  margin: 0;
-  --interview-padding: clamp(1rem, 4vw, 3rem);
-  color: #000;
-  background: #fff;
-  font: 1rem/1.5 system-ui, sans-serif;
+body.interview-page {
+  --interview-padding: clamp(1.25rem, 2.5vw, 3rem);
+  --interview-title-size: clamp(1.4rem, 2.16vw, 2.45rem);
+  --interview-body-size: clamp(.88rem, 1.08vw, 1.05rem);
+  --interview-label-size: clamp(.69rem, .92vw, .86rem);
+  --interview-rule: #bdbdbd;
+  --question-actions-spacing: max(1rem, env(safe-area-inset-bottom));
+  --question-actions-height: calc(3.25rem + var(--question-actions-spacing));
+  padding-bottom: var(--question-actions-height);
+  font-size: var(--interview-body-size);
+  line-height: 1.62;
 }
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
+
+.interview-header {
   width: 50%;
-  padding: 1.5rem var(--interview-padding) .75rem;
-  border-bottom: 1px solid;
-  margin-bottom: 1.5rem;
+  max-width: 42rem;
+  padding: clamp(1.5rem, 4.6vh, 3rem) var(--interview-padding) 0;
+  margin-bottom: clamp(1.45rem, 5vh, 3.2rem);
 }
-h1 { font-size: 1.75rem; margin: 0; }
-h2 { font-size: 1.2rem; margin: 0 0 1rem; }
-h3 { font-size: 1rem; margin: 0 0 .5rem; }
-p { margin: 0 0 .75rem; }
-main {
+.interview-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  font-size: var(--interview-label-size);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+#interview-title {
+  margin: .72rem 0 0;
+  font-size: var(--interview-title-size);
+  font-weight: inherit;
+  line-height: 1.11;
+}
+#interview-language {
+  margin: .5rem 0 0;
+  font-size: var(--interview-label-size);
+}
+.interview-page main {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas: "interview viewer" "details viewer";
 }
 .interview { grid-area: interview; }
-.map-details { grid-area: details; padding-bottom: 1.5rem; }
-.interview, .map-details { padding-inline: var(--interview-padding); min-width: 0; }
+.map-details { grid-area: details; padding-block: 1rem 2.25rem; }
+.interview, .map-details {
+  width: 100%;
+  max-width: 42rem;
+  padding-inline: var(--interview-padding);
+  min-width: 0;
+}
 .map { grid-area: viewer; position: fixed; inset: 0 0 0 50%; }
-.section-name { font-size: .875rem; }
-.hint { font-size: .875rem; }
-textarea, input, select, button { color: inherit; font: inherit; }
-textarea { width: 100%; display: block; padding: .4rem; resize: vertical; }
-input[type="number"] { width: 6ch; }
-label { display: grid; gap: .25rem; margin-bottom: .65rem; justify-items: start; }
-.buttons, .fields { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .75rem; }
-.buttons { margin: .75rem 0; }
-fieldset { min-width: 0; margin: .5rem 0; }
-fieldset label, .fields label { margin: 0; }
-.checkbox { display: flex; align-items: center; }
-#entry-form { border: 1px solid; padding: .75rem; margin: 1rem 0; }
-#age-tools, #follow-up-label, #revisit-tools, #finish-return { margin: 1rem 0; }
+.interview-page p { margin: 0 0 .65rem; }
+.section-name {
+  color: #535353;
+  font-size: var(--interview-label-size);
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+#question {
+  margin: 0 0 .95rem;
+  font-size: clamp(1.12rem, 1.7vw, 1.65rem);
+  font-weight: 400;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+#question strong { font-weight: inherit; }
+.interview-page h3 {
+  margin: 0 0 .45rem;
+  font-size: 1em;
+  font-weight: 400;
+}
+.hint { font-size: var(--interview-label-size); }
+.interview-page .interview :is(textarea, input, select, button),
+.interview-navigation button,
+.map-details button {
+  color: inherit;
+  font: inherit;
+}
+.interview-navigation button,
+.interview button,
+.map-details button {
+  appearance: none;
+  padding: .3em 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.interview-navigation button,
+.question-actions button {
+  font-size: inherit;
+  text-transform: uppercase;
+}
+.interview-page :is(button, a, select, input, textarea):focus-visible {
+  outline: 1px solid #000;
+  outline-offset: 3px;
+}
+.interview-page :is(.interview-navigation, .interview, .map-details) :is(a, button:not(:disabled)):hover {
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+.interview-page button:disabled { opacity: .45; cursor: default; }
+.interview textarea, .interview input:not([type="checkbox"]), .interview select {
+  border: 1px solid var(--interview-rule);
+  border-radius: 0;
+  background: #fff;
+}
+.interview-page .interview textarea {
+  display: block;
+  width: 100%;
+  padding: .6rem .72rem;
+  font-size: max(1rem, var(--interview-body-size));
+  resize: vertical;
+}
+.interview-page .interview #response {
+  min-height: clamp(9rem, 20vh, 13rem);
+  padding: .4rem 0;
+  border: 0;
+  background: transparent;
+  resize: none;
+  field-sizing: content;
+  scroll-margin-bottom: var(--question-actions-height);
+}
+#response::placeholder { color: #626262; opacity: 1; }
+.interview-page #response:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 -1px #767676;
+}
+.interview :is(select, input:not([type="checkbox"])) { min-height: 1.9rem; padding: .2rem .35rem; }
+.interview input[type="number"] { width: 7ch; }
+.interview label { display: grid; gap: .25rem; margin-bottom: .65rem; justify-items: start; }
+.buttons, .fields { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem; }
+.buttons { margin: .65rem 0 1rem; }
+.question-actions {
+  position: fixed;
+  z-index: 1;
+  inset: auto auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 50%;
+  max-width: 42rem;
+  padding: .5rem var(--interview-padding) var(--question-actions-spacing);
+  background: #fff;
+  font-size: var(--interview-label-size);
+}
+.question-actions button { min-height: 2.75rem; }
+.question-actions #next {
+  margin-left: auto;
+  font-size: clamp(.92rem, 1.36vw, 1.22rem);
+}
+.interview fieldset {
+  min-width: 0;
+  margin: .5rem 0;
+  padding: .6rem .75rem .75rem;
+  border: 1px solid var(--interview-rule);
+}
+.interview :is(fieldset, .fields) label { margin: 0; }
+.interview .checkbox { display: flex; align-items: center; }
+#entry-form {
+  border: 1px solid var(--interview-rule);
+  padding: .85rem;
+  margin: 1.15rem 0;
+}
+#age-tools, #revisit-tools, #finish-return {
+  margin: .7rem 0;
+  font-size: var(--interview-label-size);
+}
+.interview-page p:empty { margin: 0; }
 #viewer-slot { position: relative; width: 100%; height: 100%; }
 #map-viewer {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-left: 1px solid #bdbdbd;
   background: #fff;
 }
 #viewer-slot > #map-viewer { position: absolute; inset: 0; }
 #orbit-surface, #camera-frame { position: absolute; inset: 0; }
-#orbit-surface:focus-visible { outline: 2px solid #000; outline-offset: -4px; }
 #camera-frame { display: grid; place-items: center; pointer-events: none; }
 #spiral, #month-labels {
   grid-area: 1 / 1;
@@ -72,77 +194,9 @@ fieldset label, .fields label { margin: 0; }
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.viewer-toolbar {
-  position: absolute;
-  inset: .625rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  gap: .5rem;
-  pointer-events: none;
-}
-.viewer-buttons { display: flex; flex-wrap: wrap; gap: .375rem; }
-.viewer-buttons button {
-  border: 1px solid #a3a3a3;
-  border-radius: 0;
-  padding: .3rem .55rem;
-  background: #fff;
-  font-size: .8125rem;
-  cursor: pointer;
-}
-.viewer-buttons button, #view-settings { pointer-events: auto; }
-.viewer-buttons button[aria-pressed="true"] { background: #e7e7e7; border-color: #666; }
-#view-settings {
-  flex: 0 1 13rem;
-  min-width: 0;
-  max-height: 100%;
-  overflow: auto;
-  --tp-base-background-color: #fafafa;
-  --tp-base-shadow-color: transparent;
-  --tp-button-background-color: #e7e7e7;
-  --tp-button-foreground-color: #000;
-  --tp-container-background-color: #eee;
-  --tp-container-foreground-color: #000;
-  --tp-input-background-color: #e6e6e6;
-  --tp-input-foreground-color: #000;
-  --tp-label-foreground-color: #222;
-}
-#view-settings .tp-rotv { border: 1px solid #a3a3a3; border-radius: 0; }
-#expanded-view {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
-  background: transparent;
-}
-#expanded-view::backdrop { background: transparent; }
-#expanded-view #map-viewer { border: 0; }
-#expanded-view #orbit-surface { touch-action: none; cursor: grab; }
-#expanded-view #orbit-surface[data-dragging] { cursor: grabbing; }
-.orbit-hint {
-  position: absolute;
-  inset: auto .75rem .75rem;
-  margin: 0;
-  text-align: center;
-  pointer-events: none;
-}
-.map-details ul { margin: 0 0 1rem; padding-left: 1.25rem; }
-.map-details li { margin-bottom: .45rem; overflow-wrap: anywhere; white-space: pre-wrap; }
-.map-details li button { font-size: .875rem; margin: .25rem .35rem 0 0; }
-@media (max-width: 42rem) {
-  header { width: 100%; }
-  main { grid-template-columns: 1fr; grid-template-areas: "interview" "viewer" "details"; }
-  .map { position: static; margin-bottom: 1rem; }
-  #viewer-slot { height: auto; aspect-ratio: 1.14; min-height: 16rem; }
-  #viewer-slot > #map-viewer { border-inline: 0; border-block: 1px solid #bdbdbd; }
-}
+.map-details ul { margin: 0 0 .85rem; padding-left: 1rem; }
+.map-details li { margin-bottom: .35rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.map-details li button { font-size: var(--interview-label-size); margin-right: .6rem; }
 #map-update, #entry-evidence { white-space: pre-line; overflow-wrap: anywhere; }
 #map-update {
   position: absolute;
@@ -150,4 +204,14 @@ fieldset label, .fields label { margin: 0; }
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+@media (max-width: 46rem) {
+  .interview-header { width: 100%; padding-right: clamp(3.5rem, 12vw, 5rem); }
+  .interview-page main { grid-template-columns: 1fr; grid-template-areas: "interview" "viewer" "details"; }
+  .interview, .map-details { max-width: none; }
+  .map { position: static; margin-top: 1rem; }
+  .question-actions { width: 100%; max-width: none; }
+  .interview-navigation button { min-height: 1.7rem; }
+  #viewer-slot { height: auto; aspect-ratio: 1.08; min-height: 16rem; }
 }

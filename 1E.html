@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life Is Chaos</title>
+  <link rel="stylesheet" href="https://use.typekit.net/axx8dkk.css">
+  <link rel="stylesheet" href="site.css">
+  <script src="analysis.js" defer></script>
+  <script src="spiral-geometry.js" defer></script>
+  <script src="front.js" defer></script>
+</head>
+<body class="front-page">
+  <a class="site-mark" href="1E.html" aria-label="Back to the section menu"></a>
+  <main class="front-screen">
+    <nav class="front-menu" aria-label="Explore Life Is Chaos">
+      <div class="front-item">
+        <h2>LOVE AS CHAOS</h2>
+        <a href="book.html" data-show-preview="book">READ NOW</a>
+      </div>
+      <div class="front-item">
+        <h2>LIFE IS TRUE CHAOS</h2>
+        <a href="interview.html" data-show-preview="map">MAP YOUR CHAOS</a>
+      </div>
+    </nav>
+    <div class="front-stage" id="front-stage">
+      <a class="front-preview" id="book-preview" href="book.html" aria-label="Open the book" hidden>
+        <img src="assets/book-loop/01.webp" alt="" width="1280" height="997" decoding="async">
+      </a>
+      <a class="front-preview" id="map-preview" href="interview.html" aria-label="Open the life map" hidden>
+        <svg viewBox="-1 -1.04 2 2.08" role="img" aria-label="Animated sample life map">
+          <path data-map-band fill="currentColor"></path>
+          <path data-map-center class="front-map-line"></path>
+          <g data-map-months></g>
+        </svg>
+      </a>
+    </div>
+  </main>
+  <nav class="site-language" aria-label="Site language">
+    <button type="button" lang="en" aria-label="English, current language" aria-expanded="false" aria-controls="other-language">ENG</button>
+    <a id="other-language" href="1J.html" lang="ja" hreflang="ja" hidden>日本語</a>
+  </nav>
+</body>
+</html>

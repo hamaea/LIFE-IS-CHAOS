@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LOVE AS CHAOS</title>
+  <link rel="stylesheet" href="https://use.typekit.net/axx8dkk.css">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="book.css">
+  <script src="book.js" defer></script>
+  <script src="front.js" defer></script>
+</head>
+<body class="front-page book-page">
+  <a class="site-mark" href="1E.html" aria-label="Back to the section menu"></a>
+  <main class="book-shop">
+    <section class="book-details" aria-labelledby="book-title">
+      <a class="book-home" href="1E.html">RETURN HOME</a>
+      <h1 id="book-title">LOVE AS CHAOS</h1>
+      <p class="book-price" lang="en">$25</p>
+      <div class="book-description">
+        <p><em>Love as Chaos</em> is a bilingual artist’s book pairing excerpts from Edward N. Lorenz’s <em>The Essence of Chaos</em> with interviews with my parents, two Japanese immigrants, about how they met and fell in love.</p>
+        <p>Chaos theory explores how systems governed by definite rules can become difficult to predict. Tiny differences in starting conditions can grow over time, leading to dramatically different outcomes—a phenomenon known as the butterfly effect. In nonlinear systems, causes and effects do not always follow a simple, proportional relationship.</p>
+        <p>These ideas sit alongside my parents’ memories of company training in Japan, letters exchanged across distances, museum dates, missed connections, and plans to study abroad. Their differing recollections trace a relationship shaped by individual ambitions and decisions made together.</p>
+        <p>Presented in Japanese and English, the book uses color-coded markers to connect scientific passages with personal stories, inviting readers to consider uncertainty, possibility, and the paths through which two lives become intertwined.</p>
+      </div>
+    </section>
+    <section class="book-gallery" aria-label="Book preview">
+      <figure class="book-spread">
+        <img id="book-spread-image" src="assets/preview%20book%20images/7%20Background%20Removed.png" alt="Love as Chaos, pages 10–11" width="2293" height="1786" fetchpriority="high">
+      </figure>
+      <div class="book-thumbnails" role="group" aria-label="Choose a cover or spread"></div>
+    </section>
+    <section class="book-purchase" aria-label="Add to cart">
+      <div class="book-quantity" role="group" aria-label="Quantity">
+        <button type="button" id="book-less" aria-label="Decrease quantity" disabled>−</button>
+        <output id="book-quantity" aria-live="polite">1</output>
+        <button type="button" id="book-more" aria-label="Increase quantity">+</button>
+      </div>
+      <button type="button" class="book-add">ADD TO CART</button>
+      <p class="book-cart-status" role="status"></p>
+    </section>
+  </main>
+  <nav class="site-language" aria-label="Site language">
+    <button type="button" lang="en" aria-label="English, current language" aria-expanded="false" aria-controls="other-language">ENG</button>
+    <a id="other-language" href="book.html?lang=ja" lang="ja" hreflang="ja" hidden>日本語</a>
+  </nav>
+</body>
+</html>

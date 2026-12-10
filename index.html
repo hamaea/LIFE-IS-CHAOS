@@ -3,127 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Life is Chaos</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="analysis.js" defer></script>
-  <script src="vendor/tweakpane.min.js" defer></script>
-  <script src="script.js" defer></script>
-  <script src="viewer.js" defer></script>
+  <title>Life Is Chaos</title>
+  <link rel="stylesheet" href="https://use.typekit.net/axx8dkk.css">
+  <link rel="stylesheet" href="site.css">
 </head>
-<body>
-  <header>
-    <h1>Life is Chaos</h1>
-    <button type="button" id="reset-interview">Reset interview</button>
-  </header>
-  <main>
-    <section class="interview" aria-label="Interview">
-      <form id="interview-form">
-        <p id="section-name" class="section-name"></p>
-        <h2 id="question" tabindex="-1"></h2>
-        <p id="section-intro" class="hint" hidden></p>
-        <div id="setup" hidden>
-          <label>Current age <input id="current-age" type="number" min="0" max="150" step="1"></label>
-          <label>Earliest age you want to start with <input id="first-age" type="number" min="0" max="150" step="1"></label>
-          <label>Birth month <select id="birth-month"></select></label>
-          <label>Birth day (optional) <input id="birth-day" type="number" min="1" max="31" step="1"></label>
-        </div>
-        <textarea id="response" rows="8" aria-labelledby="question"></textarea>
-        <div class="buttons">
-          <button type="button" id="back">Back</button>
-          <button type="button" id="skip">Skip</button>
-          <button type="submit" id="next">Next</button>
-        </div>
-        <p id="interview-error" role="alert" hidden></p>
-      </form>
-
-      <form id="entry-form" hidden>
-        <h3>Edit map entry</h3>
-        <label>Selected wording <textarea id="excerpt" rows="4" required></textarea></label>
-        <label>Short label <input id="entry-label" type="text" required maxlength="100"></label>
-        <div class="fields">
-          <label>Type <select id="entry-type"><option value="moment">Moment</option><option value="period">Period</option></select></label>
-          <label>Timing <select id="timing"><option value="known">Known</option><option value="approximate">Approximate</option><option value="unknown">Unknown</option></select></label>
-        </div>
-        <fieldset id="start-fields">
-          <legend id="start-legend">When it happened</legend>
-          <div class="fields">
-            <label>Age <input id="start-age" type="number" min="0" max="150" step="1"></label>
-            <label>Month <select id="start-month"></select></label>
-            <label>Day (optional) <input id="start-day" type="number" min="1" max="31" step="1"></label>
-          </div>
-        </fieldset>
-        <label id="ongoing-label" class="checkbox" hidden><input id="ongoing" type="checkbox"> Ongoing</label>
-        <fieldset id="end-fields" hidden>
-          <legend>End</legend>
-          <div class="fields">
-            <label>Age <input id="end-age" type="number" min="0" max="150" step="1"></label>
-            <label>Month <select id="end-month"></select></label>
-            <label>Day (optional) <input id="end-day" type="number" min="1" max="31" step="1"></label>
-          </div>
-        </fieldset>
-        <p id="entry-evidence" class="hint" hidden></p>
-        <p id="entry-error" class="hint" aria-live="polite"></p>
-        <div class="buttons">
-          <button type="submit" id="save-entry">Save entry</button>
-          <button type="button" id="cancel-entry">Cancel</button>
-        </div>
-      </form>
-
-      <div id="age-tools" hidden>
-        <div class="fields">
-          <label>Cover through age <select id="group-end"></select></label>
-          <button id="skip-year" type="button">Skip year</button>
-        </div>
-      </div>
-      <label id="follow-up-label" hidden>Optional follow-up <select id="follow-up"></select></label>
-      <div id="revisit-tools" class="fields" hidden>
-        <label>Return to an age <select id="revisit-age"></select></label>
-        <button type="button" id="revisit">Return to this age</button>
-      </div>
-      <button type="button" id="finish-return" hidden>Return to the final question</button>
-      <p id="save-status" class="hint" role="status"></p>
-    </section>
-
-    <section class="map" aria-label="Life map viewer">
-      <div id="viewer-slot">
-        <div id="map-viewer">
-          <div id="orbit-surface" role="group" aria-label="Life map camera">
-            <div id="camera-frame">
-              <svg id="spiral" viewBox="-1 -1 2 2" role="img" aria-labelledby="spiral-title spiral-description">
-                <title id="spiral-title">Spiral from birth to the present</title>
-                <desc id="spiral-description">Calendar months arranged clockwise.</desc>
-                <path id="spiral-line" fill="black"></path>
-                <path id="spiral-center" class="spiral-ink"></path>
-              </svg>
-              <svg id="month-labels" viewBox="-1 -1 2 2" aria-hidden="true"></svg>
-            </div>
-          </div>
-          <div class="viewer-toolbar">
-            <div class="viewer-buttons">
-              <button type="button" id="expand-view" aria-haspopup="dialog">Expand</button>
-              <button type="button" id="close-view" hidden>Close</button>
-              <button type="button" id="reset-view" hidden>Reset view</button>
-              <button type="button" id="overhead-view" hidden>Overhead</button>
-              <button type="button" id="pin-lift" aria-pressed="false" hidden>Hold raised</button>
-              <button type="button" id="stand-view" aria-pressed="false">Stand up</button>
-            </div>
-            <div id="view-settings"></div>
-          </div>
-          <p class="orbit-hint hint" id="orbit-hint" hidden>Hover to lift. Swipe sideways to turn or up and down to tilt. Click and drag to orbit.</p>
-        </div>
-      </div>
-    </section>
-    <section class="map-details" aria-labelledby="map-title">
-      <h2 id="map-title" tabindex="-1">Life map</h2>
-      <p id="map-caption" class="hint"></p>
-      <p id="preview-status" class="hint" aria-live="polite" hidden></p>
-      <p id="map-update" class="hint" role="status" hidden></p>
-      <ul id="analysis-issues" class="hint" hidden></ul>
-      <div id="dated-entries" hidden><h3>Map entries</h3><ul></ul></div>
-      <div id="undated-entries" hidden><h3>Undated entries</h3><ul></ul></div>
-      <div id="future-notes" hidden><h3>Looking ahead</h3><ul></ul></div>
-    </section>
+<body class="front-page">
+  <span class="site-mark" aria-hidden="true"></span>
+  <main class="front-screen">
+    <nav class="front-menu language-menu" aria-label="Choose a language">
+      <a href="1J.html" lang="ja">日本語</a>
+      <a href="1E.html" lang="en">ENGLISH</a>
+    </nav>
   </main>
-  <dialog id="expanded-view" aria-label="Expanded life map"></dialog>
 </body>
 </html>

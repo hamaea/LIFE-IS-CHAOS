@@ -9,11 +9,34 @@ const port = Number(process.env.PORT || 8000);
 const files = new Map([
   ["/", ["index.html", "text/html"]],
   ["/index.html", ["index.html", "text/html"]],
+  ["/1E.html", ["1E.html", "text/html"]],
+  ["/1J.html", ["1J.html", "text/html"]],
+  ["/book.html", ["book.html", "text/html"]],
+  ["/book.css", ["book.css", "text/css"]],
+  ["/book.js", ["book.js", "text/javascript"]],
+  ["/life-map.html", ["life-map.html", "text/html"]],
+  ["/interview.html", ["interview.html", "text/html"]],
+  ["/site.css", ["site.css", "text/css"]],
+  ["/front.js", ["front.js", "text/javascript"]],
+  ["/destination.js", ["destination.js", "text/javascript"]],
+  ["/spiral-geometry.js", ["spiral-geometry.js", "text/javascript"]],
   ["/style.css", ["style.css", "text/css"]],
   ["/script.js", ["script.js", "text/javascript"]],
   ["/analysis.js", ["analysis.js", "text/javascript"]],
   ["/viewer.js", ["viewer.js", "text/javascript"]],
   ["/vendor/tweakpane.min.js", ["vendor/tweakpane.min.js", "text/javascript"]],
+  ["/assets/LOGO.png", ["assets/LOGO.png", "image/png"]],
+  ["/assets/Hiragino%20Mincho%20Pro%20W3/Hiragino%20Mincho%20Pro%20W3.otf",
+    ["assets/Hiragino Mincho Pro W3/Hiragino Mincho Pro W3.otf", "font/otf"]],
+  ...Array.from({ length: 10 }, (_, index) => {
+    const name = `assets/book-loop/${String(index + 1).padStart(2, "0")}.webp`;
+    return [`/${name}`, [name, "image/webp"]];
+  }),
+  ...["1.cover", "7", "9", "10", "14", "26", "35", "59", "80", "84backcover"].map((page) => {
+    const filename = `${page} Background Removed.png`;
+    return [`/assets/preview%20book%20images/${encodeURIComponent(filename)}`,
+      [`assets/preview book images/${filename}`, "image/png"]];
+  }),
 ]);
 
 const object = (properties) => ({
@@ -110,7 +133,8 @@ createServer(async (request, response) => {
     const [name, type] = files.get(path);
     try {
       const file = await readFile(new URL(name, import.meta.url));
-      response.writeHead(200, { "Content-Type": `${type}; charset=utf-8`, "Cache-Control": "no-store" });
+      const contentType = type.startsWith("text/") ? `${type}; charset=utf-8` : type;
+      response.writeHead(200, { "Content-Type": contentType, "Cache-Control": "no-store" });
       response.end(file);
     } catch {
       response.writeHead(500).end();
