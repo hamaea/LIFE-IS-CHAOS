@@ -75,7 +75,7 @@
       : { value: 0, quote: null };
   }
 
-  const strokeWidth = (rating) => 0.1 + 0.9 * Math.min(10, Math.max(0, rating)) / 10;
+  const strokeWidth = (rating) => 0.1 + 1.8 * Math.pow(Math.min(10, Math.max(0, rating)) / 10, 1.55);
 
   function labelFor(text) {
     const trimmed = text

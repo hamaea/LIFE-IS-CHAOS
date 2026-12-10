@@ -698,20 +698,17 @@ function smooth(value) {
   return t * t * (3 - 2 * t);
 }
 
-const momentRadius = 1 / 24;
+const momentRadius = 1 / 15;
 const initialRadius = 1;
 const pitch = 2;
 
-function edgeEase(span) {
-  return span.point ? momentRadius : Math.min(1 / 12, (span.end - span.start) / 3);
-}
-
 function strengthAt(span, time) {
-  const easing = edgeEase(span);
-  if (span.point) return smooth(1 - Math.abs(time - span.start) / easing);
-  if (time < span.start || time > span.end || easing <= 0) return 0;
-  const inStrength = smooth((time - span.start) / easing);
-  return span.ongoing ? inStrength : Math.min(inStrength, smooth((span.end - time) / easing));
+  if (span.point) return smooth(1 - Math.abs(time - span.start) / momentRadius);
+  const duration = span.end - span.start;
+  if (time < span.start || time > span.end || duration <= 0) return 0;
+  const progress = (time - span.start) / duration;
+  // Let the whole span build toward its strongest point rather than holding a thick plateau.
+  return span.ongoing ? smooth(progress) : smooth(2 * Math.min(progress, 1 - progress));
 }
 
 function widthAt(entries, time) {
@@ -735,73 +732,21 @@ function boundaries(time, birthAngle, width) {
   return [[x - dy * scale, y + dx * scale], [x + dy * scale, y - dx * scale]];
 }
 
-function pair([x, y]) {
-  return `${x.toFixed(6)} ${y.toFixed(6)}`;
+function midpoint([x1, y1], [x2, y2]) {
+  return [(x1 + x2) / 2, (y1 + y2) / 2];
 }
 
 function samplesFor(end, entries) {
-  const count = Math.ceil(end * 120);
+  const count = Math.ceil(end * 72);
   const times = new Set(Array.from({ length: count + 1 }, (_, index) => end * index / count));
   for (const { span } of entries) {
-    const easing = edgeEase(span);
-    const edges = span.point ? [span.start - easing, span.start, span.start + easing]
-      : [span.start, span.start + easing, span.end - easing, span.end];
+    const edges = span.point ? [span.start - momentRadius, span.start, span.start + momentRadius]
+      : [span.start, (span.start + span.end) / 2, span.end];
     for (const time of edges) {
       if (time > 0 && time < end) times.add(time);
     }
   }
   return [...times].sort((first, second) => first - second);
-}
-
-function curveControls(from, firstThird, secondThird, to) {
-  const first = firstThird.map((coordinate, axis) => 27 * coordinate - 8 * from[axis] - to[axis]);
-  const second = secondThird.map((coordinate, axis) => 27 * coordinate - from[axis] - 8 * to[axis]);
-  return [
-    first.map((coordinate, axis) => (2 * coordinate - second[axis]) / 18),
-    second.map((coordinate, axis) => (2 * coordinate - first[axis]) / 18),
-  ];
-}
-
-function ribbon(clock, entries) {
-  if (clock.present <= 0) return "";
-  const times = samplesFor(clock.present, entries);
-  const at = (time) => boundaries(time, clock.birthAngle, widthAt(entries, time));
-  const birth = at(0);
-  let previous = birth;
-  const outer = [];
-  const inner = [];
-  for (let index = 1; index < times.length; index += 1) {
-    const start = times[index - 1];
-    const end = times[index];
-    const third = (end - start) / 3;
-    const first = at(start + third);
-    const second = at(end - third);
-    const next = at(end);
-    const outside = curveControls(previous[0], first[0], second[0], next[0]);
-    const inside = curveControls(next[1], second[1], first[1], previous[1]);
-    outer.push(`C${pair(outside[0])} ${pair(outside[1])} ${pair(next[0])}`);
-    inner.push(`C${pair(inside[0])} ${pair(inside[1])} ${pair(previous[1])}`);
-    previous = next;
-  }
-  return `M${pair(birth[0])}${outer.join("")}L${pair(previous[1])}${inner.reverse().join("")}Z`;
-}
-const svgNamespace = "http://www.w3.org/2000/svg";
-function svgElement(name, attributes, content = "") {
-  const element = document.createElementNS(svgNamespace, name);
-  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-  if (content) element.textContent = content;
-  return element;
-}
-
-function drawMonthLabels(extent) {
-  const radius = extent * 0.85;
-  $("month-labels").replaceChildren(...months.map((month, index) => {
-    const angle = (index + 1) / 12 * turn;
-    return svgElement("text", {
-      x: radius * Math.sin(angle), y: -radius * Math.cos(angle),
-      "text-anchor": "middle", "dominant-baseline": "central", "font-size": extent * 0.07,
-    }, month);
-  }));
 }
 
 function formatDate(date) {
@@ -867,6 +812,25 @@ function drawable(entry, clock) {
   return !entryError(entry, clock) && spanFor(entry, clock);
 }
 
+let displayedSpiral = null;
+
+function flatSpiralRadius() {
+  if (!displayedSpiral) return 0;
+  const { clock, extent } = displayedSpiral;
+  return (initialRadius + pitch * clock.present) / extent;
+}
+
+function spiralSamples() {
+  const model = displayedSpiral;
+  if (!model) return [];
+  model.samples ??= samplesFor(model.clock.present, model.entries).map((time) => {
+    const edges = boundaries(time, model.clock.birthAngle, widthAt(model.entries, time))
+      .map(([x, y]) => [x / model.extent, y / model.extent]);
+    return { height: time / model.clock.present - 0.5, edges, center: midpoint(...edges) };
+  });
+  return model.samples;
+}
+
 function renderSpiral() {
   const clock = calendar();
   const draft = editor ? readEntry() : null;
@@ -880,16 +844,15 @@ function renderSpiral() {
     return [{ span, significance: entry.significance.value }];
   });
   const extent = Math.max(5, (initialRadius + pitch * (clock?.present ?? 0) + 1.8) / 0.74);
-  $("spiral").setAttribute("viewBox", `${-extent} ${-extent} ${2 * extent} ${2 * extent}`);
-  drawMonthLabels(extent);
   const shaped = drawing.filter(({ significance }) => significance > 0);
-  $("spiral-line").setAttribute("d", clock ? ribbon(clock, shaped) : "");
+  displayedSpiral = clock?.present > 0 ? { clock, entries: shaped, extent } : null;
   $("map-caption").textContent = !clock
     ? "The spiral starts after you enter your age and birth timing."
     : state.profile.month
       ? `Birth begins in ${monthNames[state.profile.month - 1]}${state.profile.day ? ` on day ${state.profile.day}.` : " at the start of the month (approx.)."} The line ends at the present.`
       : "Birth starts at 12 o’clock (approx.). The line ends at the present.";
   $("spiral-description").textContent = `Calendar months arranged clockwise. ${$("map-caption").textContent} ${drawing.length} visible map ${drawing.length === 1 ? "entry" : "entries"}.`;
+  $("spiral").dispatchEvent(new Event("spiral-update"));
   $("preview-status").hidden = !draft;
   if (draft) {
     $("preview-status").textContent = $("entry-error").textContent

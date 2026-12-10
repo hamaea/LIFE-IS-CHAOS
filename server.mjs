@@ -12,6 +12,8 @@ const files = new Map([
   ["/style.css", ["style.css", "text/css"]],
   ["/script.js", ["script.js", "text/javascript"]],
   ["/analysis.js", ["analysis.js", "text/javascript"]],
+  ["/viewer.js", ["viewer.js", "text/javascript"]],
+  ["/vendor/tweakpane.min.js", ["vendor/tweakpane.min.js", "text/javascript"]],
 ]);
 
 const object = (properties) => ({

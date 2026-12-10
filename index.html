@@ -6,7 +6,9 @@
   <title>Life is Chaos</title>
   <link rel="stylesheet" href="style.css">
   <script src="analysis.js" defer></script>
+  <script src="vendor/tweakpane.min.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="viewer.js" defer></script>
 </head>
 <body>
   <header>
@@ -82,14 +84,37 @@
       <p id="save-status" class="hint" role="status"></p>
     </section>
 
-    <section class="map" aria-labelledby="map-title">
+    <section class="map" aria-label="Life map viewer">
+      <div id="viewer-slot">
+        <div id="map-viewer">
+          <div id="orbit-surface" role="group" aria-label="Life map camera">
+            <div id="camera-frame">
+              <svg id="spiral" viewBox="-1 -1 2 2" role="img" aria-labelledby="spiral-title spiral-description">
+                <title id="spiral-title">Spiral from birth to the present</title>
+                <desc id="spiral-description">Calendar months arranged clockwise.</desc>
+                <path id="spiral-line" fill="black"></path>
+                <path id="spiral-center" class="spiral-ink"></path>
+              </svg>
+              <svg id="month-labels" viewBox="-1 -1 2 2" aria-hidden="true"></svg>
+            </div>
+          </div>
+          <div class="viewer-toolbar">
+            <div class="viewer-buttons">
+              <button type="button" id="expand-view" aria-haspopup="dialog">Expand</button>
+              <button type="button" id="close-view" hidden>Close</button>
+              <button type="button" id="reset-view" hidden>Reset view</button>
+              <button type="button" id="overhead-view" hidden>Overhead</button>
+              <button type="button" id="pin-lift" aria-pressed="false" hidden>Hold raised</button>
+              <button type="button" id="stand-view" aria-pressed="false">Stand up</button>
+            </div>
+            <div id="view-settings"></div>
+          </div>
+          <p class="orbit-hint hint" id="orbit-hint" hidden>Hover to lift. Swipe sideways to turn or up and down to tilt. Click and drag to orbit.</p>
+        </div>
+      </div>
+    </section>
+    <section class="map-details" aria-labelledby="map-title">
       <h2 id="map-title" tabindex="-1">Life map</h2>
-      <svg id="spiral" role="img" aria-labelledby="spiral-title spiral-description">
-        <title id="spiral-title">Spiral from birth to the present</title>
-        <desc id="spiral-description">Calendar months arranged clockwise.</desc>
-        <g id="month-labels"></g>
-        <path id="spiral-line" fill="black"></path>
-      </svg>
       <p id="map-caption" class="hint"></p>
       <p id="preview-status" class="hint" aria-live="polite" hidden></p>
       <p id="map-update" class="hint" role="status" hidden></p>
@@ -99,5 +124,6 @@
       <div id="future-notes" hidden><h3>Looking ahead</h3><ul></ul></div>
     </section>
   </main>
+  <dialog id="expanded-view" aria-label="Expanded life map"></dialog>
 </body>
 </html>
