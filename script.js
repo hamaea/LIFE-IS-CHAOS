@@ -1,11 +1,5 @@
 "use strict";
 
-const sections = {
-  2: "Move through life one year at a time",
-  4: "Arrive at the present",
-  5: "Look ahead",
-};
-
 const questions = {
   1: [
     ["", "Where does your story begin? Where were you born, and who was part of your life in those first years?"],
@@ -74,19 +68,15 @@ let editor = null;
 let analyzing = false;
 let analysisRequest = null;
 let latestMapChanges = new Map();
-let storageUnavailable = false;
 
 function persist() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(state));
+    $("storage-warning").hidden = true;
   } catch {
-    storageUnavailable = true;
-    $("save-status").textContent = "Browser storage is unavailable. Changes are kept until you close or reload this page.";
+    $("storage-warning").textContent = "Browser storage is unavailable. Changes are kept until you close or reload this page.";
+    $("storage-warning").hidden = false;
   }
-}
-
-function status(message) {
-  if (!storageUnavailable) $("save-status").textContent = message;
 }
 
 $("reset-interview").addEventListener("click", () => {
@@ -96,7 +86,7 @@ $("reset-interview").addEventListener("click", () => {
   latestMapChanges.clear();
   $("map-update").textContent = "";
   $("map-update").hidden = true;
-  goTo("1.1", "Interview reset.");
+  goTo("1.1");
 });
 
 function option(text, value) {
@@ -132,10 +122,6 @@ function currentStep() {
   return route().find((step) => step.key === state.step) ?? { key: setupKey };
 }
 
-function ageOptions(from, to) {
-  return Array.from({ length: to - from + 1 }, (_, index) => option(from + index, from + index));
-}
-
 function renderQuestion(focus = false) {
   const step = currentStep();
   const comingFromSetup = step.key === setupKey;
@@ -144,20 +130,19 @@ function renderQuestion(focus = false) {
   const isAge = section === 2;
   const heading = $("question");
 
+  document.body.classList.toggle("interview-finished", finished);
+  heading.hidden = finished;
   $("interview-error").hidden = true;
   $("setup").hidden = !comingFromSetup;
   $("response").hidden = comingFromSetup || finished;
   $("back").disabled = step.key === "1.1";
   $("skip").hidden = comingFromSetup || finished;
   $("next").hidden = finished;
-  $("age-tools").hidden = !isAge;
   $("revisit-tools").hidden = step.key !== "5.3";
   $("finish-return").hidden = !state.revisit || !isAge;
-  $("section-intro").hidden = true;
 
   if (comingFromSetup || finished) {
-    $("section-name").textContent = "";
-    heading.textContent = finished ? "Interview complete" : "Place your story in time";
+    heading.textContent = finished ? "" : "Place your story in time";
     if (comingFromSetup) {
       $("current-age").value = state.profile?.currentAge ?? "";
       $("first-age").value = state.profile?.firstAge ?? "";
@@ -166,8 +151,6 @@ function renderQuestion(focus = false) {
       syncDay("birth");
     }
   } else {
-    const ageLabel = isAge ? (step.age === step.end ? `Age ${step.age}` : `Ages ${step.age}–${step.end}`) : "";
-    $("section-name").textContent = isAge ? `${sections[section]} · ${ageLabel}` : sections[section] ?? "";
     const [label, wording] = questions[section][index];
     heading.replaceChildren();
     if (label) {
@@ -177,23 +160,16 @@ function renderQuestion(focus = false) {
     }
     heading.append(wording.replace("[age]", step.age).replace("[next age]", step.end + 1));
     $("response").value = state.answers[step.key] ?? "";
-    if (isAge && index === 0) {
-      $("section-intro").hidden = false;
-      $("section-intro").textContent = "Repeat these questions for each age, starting with the earliest age you can place. A year can take one sentence or a longer story. You can skip a year, group years that blur together, or place a memory between two ages.";
-    }
-  }
-
-  if (isAge) {
-    $("group-end").replaceChildren(...ageOptions(step.age, state.profile.currentAge));
-    $("group-end").value = step.end;
-    $("skip-year").textContent = step.age === step.end ? "Skip year" : "Skip these years";
   }
   if (step.key === "5.3") {
     const ages = route().filter((item) => item.section === 2 && item.index === 0);
     $("revisit-age").replaceChildren(...ages.map(({ age, end, key }) =>
       option(age === end ? `Age ${age}` : `Ages ${age}–${end}`, key)));
   }
-  if (focus) heading.focus();
+  if (focus) {
+    if (finished) $("back").focus({ preventScroll: true });
+    else heading.focus();
+  }
 }
 
 function syncDay(prefix) {
@@ -256,31 +232,28 @@ function saveResponse() {
   queueMicrotask(processAnalysis);
 }
 
-function goTo(key, message = "") {
+function goTo(key) {
   closeEditor(false);
   state.step = key;
   if (key === "5.3" || key === doneKey) state.revisit = false;
   persist();
   renderQuestion(true);
   renderMap();
-  status(message);
 }
 
-function advance({ skip = false, year = false } = {}) {
+function advance({ skip = false } = {}) {
   const step = currentStep();
   if (step.key === setupKey && !saveProfile()) return;
   if (!skip) saveResponse();
   const steps = route();
   const index = steps.findIndex((item) => item.key === step.key);
-  const next = year
-    ? steps.slice(index + 1).find((item) => item.age !== step.age)
-    : steps[index + 1];
+  const next = steps[index + 1];
   if (!next) return;
   if (state.revisit && next.age !== step.age) {
-    goTo("5.3", skip ? "" : "Answer saved.");
+    goTo("5.3");
     return;
   }
-  goTo(next.key, skip || step.key === setupKey ? "" : "Answer saved.");
+  goTo(next.key);
 }
 
 $("interview-form").noValidate = true;
@@ -290,7 +263,6 @@ $("interview-form").addEventListener("submit", (event) => {
 });
 $("birth-month").addEventListener("change", () => syncDay("birth"));
 $("skip").addEventListener("click", () => advance({ skip: true }));
-$("skip-year").addEventListener("click", () => advance({ skip: true, year: true }));
 $("back").addEventListener("click", () => {
   const step = currentStep();
   const steps = route();
@@ -301,18 +273,6 @@ $("back").addEventListener("click", () => {
     return;
   }
   goTo(steps[index - 1].key);
-});
-
-$("group-end").addEventListener("change", () => {
-  const step = currentStep();
-  const draft = $("response").value;
-  const end = Number($("group-end").value);
-  if (end === step.age) delete state.groups[step.age];
-  else state.groups[step.age] = end;
-  const key = end === state.profile.currentAge && step.index === 4 ? `2.4:${step.age}` : step.key;
-  if (key !== step.key) saveResponse();
-  goTo(key);
-  if (key === step.key) $("response").value = draft;
 });
 
 $("revisit").addEventListener("click", () => {
@@ -464,17 +424,12 @@ async function processAnalysis() {
 function showAnalysisStatus() {
   const issues = $("analysis-issues");
   const rows = [];
-  if (Object.values(state.jobs).some(({ status }) => status === "queued")) {
-    const row = document.createElement("li");
-    row.textContent = "Updating the map…";
-    rows.push(row);
-  }
   for (const job of Object.values(state.jobs)) {
     if (job.status !== "error") continue;
     const row = document.createElement("li");
     const age = job.ageRange?.start;
     const context = age === undefined ? "" : ` for age ${age}`;
-    row.append(`Answer${context} saved. Map analysis failed. `, listButton("Retry", `map analysis for “${withoutQuestionNumber(job.question)}”`, () => {
+    row.append(`The map couldn’t update${context}. `, listButton("Retry", `map analysis for “${withoutQuestionNumber(job.question)}”`, () => {
       job.status = "queued";
       persist();
       processAnalysis();
@@ -483,7 +438,7 @@ function showAnalysisStatus() {
   }
   issues.replaceChildren(...rows);
   issues.hidden = rows.length === 0;
-  $("map-details").hidden = ["analysis-issues", "dated-entries", "undated-entries", "future-notes"]
+  $("map-details").hidden = ["analysis-issues", "dated-entries", "undated-entries"]
     .every((id) => $(id).hidden);
 }
 
@@ -663,7 +618,6 @@ $("entry-form").addEventListener("submit", (event) => {
   persist();
   closeEditor();
   focusMapDetails();
-  status("Map entry saved.");
 });
 
 function formatDate(date) {
@@ -694,7 +648,11 @@ function listButton(text, label, action) {
 
 function displayEntries(id, entries, clock) {
   const container = $(id);
-  container.hidden = entries.length === 0;
+  container.hidden = entries.length === 0 || state.step === doneKey;
+  if (container.hidden) {
+    container.querySelector("ul").replaceChildren();
+    return;
+  }
   container.querySelector("ul").replaceChildren(...entries.map((entry) => {
     const item = document.createElement("li");
     const name = document.createElement("strong");
@@ -718,7 +676,6 @@ function displayEntries(id, entries, clock) {
         persist();
         renderMap();
         focusMapDetails();
-        status("Map entry removed.");
       }),
     );
     return item;
@@ -786,13 +743,6 @@ function renderMap() {
   const entries = state.entries.map(entryView);
   displayEntries("dated-entries", entries.filter((entry) => !isUndated(entry)), clock);
   displayEntries("undated-entries", entries.filter(isUndated), null);
-  const notes = ["5.1", "5.2", "5.3"].map((key) => state.answers[key]?.trim()).filter(Boolean);
-  $("future-notes").hidden = notes.length === 0;
-  $("future-notes").querySelector("ul").replaceChildren(...notes.map((note) => {
-    const item = document.createElement("li");
-    item.textContent = note;
-    return item;
-  }));
   showAnalysisStatus();
   renderSpiral();
 }

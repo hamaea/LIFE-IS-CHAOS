@@ -52,12 +52,6 @@ body.interview-page {
 }
 .map { grid-area: viewer; position: fixed; inset: 0 0 0 50%; }
 .interview-page p { margin: 0 0 .65rem; }
-.section-name {
-  color: #535353;
-  font-size: var(--interview-label-size);
-  letter-spacing: .035em;
-  text-transform: uppercase;
-}
 #question {
   margin: 0 0 .95rem;
   font-size: clamp(1.12rem, 1.7vw, 1.65rem);
@@ -163,7 +157,7 @@ body.interview-page {
   padding: .85rem;
   margin: 1.15rem 0;
 }
-#age-tools, #revisit-tools, #finish-return {
+#revisit-tools, #finish-return {
   margin: .7rem 0;
   font-size: var(--interview-label-size);
 }
@@ -214,4 +208,19 @@ body.interview-page {
   .question-actions { width: 100%; max-width: none; }
   .interview-navigation button { min-height: 1.7rem; }
   #viewer-slot { height: auto; aspect-ratio: 1.08; min-height: 16rem; }
+}
+
+.interview-finished .map {
+  position: fixed;
+  inset: clamp(3.75rem, 12dvh, 7rem) 0;
+  margin: 0;
+}
+.interview-finished #viewer-slot {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.interview-finished .map-details {
+  position: relative;
+  z-index: 1;
 }

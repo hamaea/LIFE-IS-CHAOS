@@ -25,9 +25,7 @@
   <main>
     <section class="interview" aria-label="Interview">
       <form id="interview-form">
-        <p id="section-name" class="section-name"></p>
         <h2 id="question" tabindex="-1"></h2>
-        <p id="section-intro" class="hint" hidden></p>
         <div id="setup" hidden>
           <label>Current age <input id="current-age" type="number" min="0" max="150" step="1"></label>
           <label>Earliest age you want to start with <input id="first-age" type="number" min="0" max="150" step="1"></label>
@@ -71,18 +69,12 @@
         </div>
       </form>
 
-      <div id="age-tools" hidden>
-        <div class="fields">
-          <label>Cover through age <select id="group-end"></select></label>
-          <button id="skip-year" type="button">Skip year</button>
-        </div>
-      </div>
       <div id="revisit-tools" class="fields" hidden>
         <label>Return to an age <select id="revisit-age"></select></label>
         <button type="button" id="revisit">Return to this age</button>
       </div>
       <button type="button" id="finish-return" hidden>Return to the final question</button>
-      <p id="save-status" class="hint" role="status"></p>
+      <p id="storage-warning" class="hint" role="alert" hidden></p>
       <div class="question-actions" role="group" aria-label="Question navigation">
         <button type="button" id="back">Back</button>
         <button type="button" id="skip">Skip</button>
@@ -107,13 +99,12 @@
         </div>
       </div>
     </section>
-    <section class="map-details" id="map-details" aria-label="Life map entries and notes" tabindex="-1" hidden>
+    <section class="map-details" id="map-details" aria-label="Life map entries" tabindex="-1" hidden>
       <p id="preview-status" class="hint" aria-live="polite" hidden></p>
       <p id="map-update" class="hint" role="status" hidden></p>
       <ul id="analysis-issues" class="hint" hidden></ul>
       <div id="dated-entries" hidden><h3>Map entries</h3><ul></ul></div>
       <div id="undated-entries" hidden><h3>Undated entries</h3><ul></ul></div>
-      <div id="future-notes" hidden><h3>Looking ahead</h3><ul></ul></div>
     </section>
   </main>
 </body>
